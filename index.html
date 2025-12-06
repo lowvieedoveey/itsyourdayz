@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Girlfriend Birthday!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --maroon: #800000; --maroon-soft: #b34747; --text-main: #1b1b1b; --muted: #777;
+      --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #fff4f4 0%, #ffecec 50%, #ffffff 100%);
+      color: var(--text-main);
+    }
+    .app { position: relative; width: 100%; height: 100vh; }
+    
+    /* Pages */
+    .page {
+      position: absolute; inset: 0; padding: 40px 20px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; opacity: 0; pointer-events: none; transform: scale(0.95);
+      transition: all var(--transition);
+      z-index: 10;
+    }
+    .page.active { opacity: 1; pointer-events: auto; transform: scale(1); }
+    
+    .page-title { font-size: clamp(1.8rem, 5vw, 3rem); font-weight: 800; color: var(--maroon); margin-bottom: 1.5rem; line-height: 1.1; }
+    .page-subtitle { font-size: 1.1rem; color: var(--muted); max-width: 500px; margin-bottom: 2rem; }
+    
+    /* Buttons */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; }
+    .btn {
+      padding: 1rem 2rem; border-radius: 50px; border: none; font-weight: 600; font-size: 1rem;
+      cursor: pointer; transition: all 0.2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      box-shadow: 0 10px 30px rgba(128,0,0,0.3);
+    }
+    .btn-primary { background: var(--maroon); color: white; }
+    .btn-secondary { background: white; color: var(--maroon); border: 2px solid var(--maroon-soft); }
+    .btn:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 20px 40px rgba(128,0,0,0.4); }
+    .btn:active { transform: translateY(-1px) scale(1.02); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+    
+    /* Truth/Dare - hide buttons after choice */
+    .choice-buttons { transition: opacity 0.1s ease; }
+    .choice-buttons.hidden { opacity: 0; pointer-events: none; }
+    
+    /* Runaway button */
+    .runaway { position: relative; transition: none !important; animation: wiggle 0.3s infinite alternate; }
+    @keyframes wiggle {
+      0% { transform: rotate(-2deg); }
+      100% { transform: rotate(2deg); }
+    }
+    .runaway:hover { animation: none; }
+    
+    /* Loading */
+    .loading-bar { width: 300px; height: 8px; background: #f0f0f0; border-radius: 10px; overflow: hidden; margin: 2rem 0; }
+    .loading-progress { height: 100%; background: linear-gradient(90deg, var(--maroon), var(--maroon-soft)); border-radius: 10px; width: 99%; transition: width 0.1s ease; }
+    
+    /* Blur reveal */
+    .reveal-box {
+      width: 280px; height: 180px; background: linear-gradient(45deg, #ffecec, #ffd9d9);
+      backdrop-filter: blur(20px); border-radius: 20px; display: flex; align-items: center; justify-content: center;
+      border: 3px solid rgba(128,0,0,0.2); cursor: pointer; transition: all 0.4s ease;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+    .reveal-box.revealed { backdrop-filter: none; background: linear-gradient(45deg, #fff, #ffe0e0); }
+    .reveal-content { opacity: 0; transform: scale(0.8); transition: all 0.4s ease; }
+    .reveal-box.revealed .reveal-content { opacity: 1; transform: scale(1); }
+    
+    /* Inputs */
+    .input-group { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin: 2rem 0; }
+    .input-row { display: flex; gap: 0.5rem; }
+    input { padding: 1rem; border-radius: 15px; border: 2px solid rgba(128,0,0,0.2); text-align: center; font-size: 1.1rem; font-weight: 600; width: 80px; }
+    input:focus { outline: none; border-color: var(--maroon); box-shadow: 0 0 0 3px rgba(128,0,0,0.1); }
+    .error-msg { color: #e74c3c; font-weight: 600; font-size: 1rem; min-height: 1.5rem; }
+    
+    /* Options - SEMUA WARNA SAMA */
+    .options { display: flex; flex-direction: column; gap: 1rem; max-width: 400px; margin: 2rem 0; }
+    .option-btn { width: 100%; padding: 1.2rem; font-size: 1.1rem; background: white; color: var(--maroon); border: 2px solid var(--maroon-soft); }
+    .option-btn:hover { background: var(--maroon-soft); color: white; }
+    
+    /* CAKE PAGE */
+    .cake-page-title {
+      font-size: clamp(2.5rem, 8vw, 4.5rem); font-weight: 900; color: var(--maroon);
+      text-shadow: 0 4px 12px rgba(128,0,0,0.2); margin-bottom: 2rem; opacity: 0;
+      animation: titleBounceIn 1.2s ease-out 1s forwards;
+    }
+    @keyframes titleBounceIn {
+      0% { opacity: 0; transform: translateY(50px) scale(0.8); }
+      60% { opacity: 1; transform: translateY(-10px) scale(1.05); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    
+    .cake-container { 
+      position: relative; width: 280px; height: 320px; margin: 3rem 0; opacity: 0;
+      transform: scale(0.7); animation: cakeRise 1.5s ease-out 2s forwards;
+    }
+    @keyframes cakeRise {
+      0% { opacity: 0; transform: scale(0.7) translateY(40px); }
+      70% { opacity: 1; transform: scale(1.02) translateY(-5px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    
+    .cake { 
+      position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); 
+      width: 220px; height: 110px; background: linear-gradient(145deg, #ffd2d2, #ffb3b3);
+      border-radius: 35px; box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+      animation: cakeWobble 3s ease-in-out 3s infinite;
+    }
+    @keyframes cakeWobble {
+      0%, 100% { transform: translateX(-50%) rotate(0deg); }
+      25% { transform: translateX(-50%) rotate(-1deg); }
+      75% { transform: translateX(-50%) rotate(1deg); }
+    }
+    
+    .candles { position: absolute; top: -55px; left: 0; right: 0; display: flex; justify-content: space-around; }
+    .candle { width: 12px; height: 50px; background: linear-gradient(180deg, #fff, #f5f5f5); border-radius: 6px 6px 3px 3px; position: relative; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .flame {
+      position: absolute; top: -25px; left: 50%; transform: translateX(-50%);
+      width: 14px; height: 20px; background: radial-gradient(circle at 35% 25%, #fff 0%, #ffe89e 30%, #ffb347 60%, #ff7b7b 100%);
+      border-radius: 60% 40% 70% 30%; filter: blur(0.3px);
+      animation: flicker 1s infinite alternate ease-in-out;
+    }
+    @keyframes flicker {
+      0% { transform: translateX(-50%) scale(1) rotate(-2deg); opacity: 0.95; }
+      100% { transform: translateX(-50%) scale(1.15, 1.3) rotate(2deg); opacity: 1; }
+    }
+    .flame.blow-out { animation: flameBlowOut 1.2s forwards ease-out; }
+    @keyframes flameBlowOut {
+      0% { transform: translateX(-50%) scale(1); opacity: 1; }
+      40% { transform: translateX(-50%) scale(1.4, 1.6) rotate(20deg); opacity: 0.6; }
+      100% { transform: translateX(-50%) scale(0.2) translateY(-20px); opacity: 0; }
+    }
+    
+    /* HAPPY BIRTHDAY PAGE (setelah cake hilang) */
+    .happy-birthday-title {
+      font-size: clamp(3rem, 10vw, 5.5rem); font-weight: 900; color: var(--maroon);
+      text-shadow: 0 8px 25px rgba(128,0,0,0.3); margin-bottom: 1rem;
+      opacity: 0; transform: scale(0.5); animation: birthdayPop 1.5s ease-out forwards;
+    }
+    @keyframes birthdayPop {
+      0% { opacity: 0; transform: scale(0.5); }
+      50% { opacity: 1; transform: scale(1.1); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    
+    /* Confetti */
+    .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; opacity: 0; transition: opacity 0.5s; }
+    .confetti.show { opacity: 1; }
+    .confetti-piece { position: absolute; width: 12px; height: 24px; animation: confettiFall 4s linear infinite; }
+    @keyframes confettiFall {
+      0% { transform: translateY(-120vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(120vh) rotate(720deg); opacity: 0; }
+    }
+    
+    /* Flipbook - NO BORDER */
+    .flipbook-container { width: 95%; max-width: 800px; height: 70vh; margin: 2rem 0; }
+    .flipbook-iframe { width: 100%; height: 100%; border: none; border-radius: 15px; }
+    
+    /* Final hearts */
+    .hearts-final { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .heart-final {
+      position: absolute; width: 30px; height: 30px; background: var(--maroon-soft); transform: rotate(45deg);
+      animation: heartFloat 6s linear infinite;
+    }
+    .heart-final::before, .heart-final::after {
+      content: ''; position: absolute; width: 30px; height: 30px; background: var(--maroon-soft); border-radius: 50%;
+    }
+    .heart-final::before { top: -15px; left: 0; }
+    .heart-final::after { left: -15px; top: 0; }
+    @keyframes heartFloat {
+      0% { transform: translateY(100vh) rotate(45deg) scale(0); opacity: 1; }
+      100% { transform: translateY(-100px) rotate(45deg) scale(1.5); opacity: 0; }
+    }
+    
+    .footer { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); font-size: 0.8rem; color: var(--muted); z-index: 5; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- PAGE 1 -->
+    <section class="page active" id="page1">
+      <h1 class="page-title">main yukkk bocil</h1>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-lg" onclick="showPage('page2')">ayoow mau!</button>
+        <button class="btn btn-secondary btn-lg runaway" id="runawayBtn" onclick="showPage('page1b')">ga ah males.</button>
+      </div>
+    </section>
+
+    <!-- PAGE 1B -->
+    <section class="page" id="page1b">
+      <h1 class="page-title">ga boleh males, balik ga!</h1>
+      <button class="btn btn-primary btn-lg" onclick="showPage('page1')">balik</button>
+    </section>
+
+    <!-- PAGE 2 Loading -->
+    <section class="page" id="page2">
+      <h1 class="page-title" id="loadingText">apa yaa ini..</h1>
+      <div class="loading-bar"><div class="loading-progress" id="loadingProgress"></div></div>
+      <button class="btn btn-primary btn-lg" id="loadingBtn" onclick="showPage('page3')" style="opacity: 0;">lanjut</button>
+    </section>
+
+    <!-- PAGE 3 Truth or Dare - SATU PILIHAN SAJA -->
+    <section class="page" id="page3">
+      <h1 class="page-title">truth or dare?</h1>
+      <div class="btn-row choice-buttons" id="choiceButtons">
+        <button class="btn btn-primary" onclick="selectTruth()">truth</button>
+        <button class="btn btn-secondary" onclick="selectDare()">dare</button>
+      </div>
+      
+      <!-- Truth content -->
+      <div id="truthContent" class="input-group" style="display: none;">
+        <div style="font-size: 1.1rem; margin-bottom: 1rem;">seberapa sayang kamu sama aku? (1–100)</div>
+        <input type="number" id="loveScore" min="1" max="100" placeholder="1-100">
+        <div class="error-msg" id="truthError"></div>
+        <button class="btn btn-primary" onclick="checkTruth()">cek</button>
+      </div>
+      
+      <!-- Dare content -->
+      <div id="dareContent" style="display: none;">
+        <p class="page-subtitle">wooow.. kirim pap ya hehe.. 😁 (klo ga di kirim dosa!)</p>
+        <button class="btn btn-primary" onclick="showPage('page4')">Lanjut ➜</button>
+      </div>
+    </section>
+
+    <!-- PAGE 4-6 sama -->
+    <section class="page" id="page4">
+      <h1 class="page-title">siapa yang paling cantik?</h1>
+      <div class="options">
+        <button class="option-btn" onclick="checkCompliment('correct')">kita berdua</button>
+        <button class="option-btn" onclick="checkCompliment('correct')">aku dan kamu</button>
+        <button class="option-btn" onclick="checkCompliment('correct')">kita lah</button>
+        <button class="option-btn" onclick="checkCompliment('wrong')">mantan kamu</button>
+      </div>
+      <div class="error-msg" id="complimentError"></div>
+    </section>
+
+    <section class="page" id="page5">
+      <h1 class="page-title">tebak mood aku hari ini?</h1>
+      <div class="options">
+        <button class="option-btn" onclick="checkMood('correct')">kangen kamu</button>
+        <button class="option-btn" onclick="checkMood('wrong')">marah</button>
+        <button class="option-btn" onclick="checkMood('correct')">pengen peluk pacar aku</button>
+        <button class="option-btn" onclick="checkMood('correct')">pengen vc an sama pacar aku</button>
+      </div>
+      <div class="error-msg" id="moodError"></div>
+    </section>
+
+    <section class="page" id="page6">
+      <h1 class="page-title">tap coba sayang</h1>
+      <div class="reveal-box" onclick="revealContent()">
+        <div class="reveal-content">ga ada apa-apa sih hehe.. 😚<br>lanjut aja yaa</div>
+      </div>
+      <button class="btn btn-primary btn-lg" id="revealBtn" onclick="showPage('page7')" style="opacity: 0;">lanjut ➜</button>
+    </section>
+
+    <!-- PAGE 7: KAPAN ULANG TAHUN -->
+    <section class="page" id="page7">
+      <h1 class="page-title">kapan kamu ulang tahun?</h1>
+      <p class="page-subtitle" style="font-weight: 600; color: var(--maroon);">eh awas aja ya kalo salah!</p>
+      <div class="input-group">
+        <div class="input-row">
+          <input type="text" id="dob-dd" maxlength="2" placeholder="dd">
+          <input type="text" id="dob-mm" maxlength="2" placeholder="mm">
+          <input type="text" id="dob-yy" maxlength="4" placeholder="yyyy">
+        </div>
+        <div class="error-msg" id="dobError"></div>
+        <button class="btn btn-primary" onclick="checkBirthday()">cek ➜</button>
+      </div>
+    </section>
+
+    <!-- PAGE 8: CAKE DOANG -->
+    <section class="page" id="page8">
+      <div class="cake-container" id="cakeContainer">
+        <div class="cake">
+          <div class="candles">
+            <div class="candle"><div class="flame" id="flame1"></div></div>
+            <div class="candle"><div class="flame" id="flame2"></div></div>
+            <div class="candle"><div class="flame" id="flame3"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 9: HAPPY BIRTHDAY + CONFETTI -->
+    <section class="page" id="page9">
+      <h1 class="happy-birthday-title">HAPPY BIRTHDAY SAYANGKU! 🎂</h1>
+      <p class="page-subtitle" style="font-size: 1.3rem;">terharu banget.. masa bocil aku udah 20 tahun aja yaa ini, padahal kan kamu anak sd :( <br> <br> selamat ulang tahun yaa cintanya akuu!</p>
+      <button class="btn btn-primary btn-lg" onclick="showPage('page10')">lanjut ➜</button>
+    </section>
+
+
+    <!-- PAGE 10: KASIH TAU DONG KAK (OTOMATIS MUSIK) -->
+    <section class="page" id="page10">
+      <h1 class="page-title">aku punya sesuatu..</h1>
+      <button class="btn btn-primary btn-lg" onclick="autoPlayMusic()">kasih tau dong kak</button>
+    </section>
+
+    <!-- PAGE 11: HEYZINE NO BORDER -->
+    <section class="page" id="page11">
+      <h1 class="page-title"> Happy Reading! 🤍</h1>
+      <p class="page-subtitle" style="font-size: 1.3rem;">di full screen ya layarnya sayang <3 <br> bacanya ikutin lagu hehe</p>
+      <div class="flipbook-container">
+        <iframe class="flipbook-iframe" src="https://heyzine.com/flip-book/493ffbd7ee.html" allowfullscreen></iframe>
+      </div>
+      <button class="btn btn-primary" onclick="showPage('page12')">lanjut ➜</button>
+    </section>
+
+    <!-- PAGE 12-15 sama -->
+    <section class="page" id="page12">
+      <h1 class="page-title">gimana sayang? <br> ga pinter ngedit aku huhu <br> tapi semoga kamu sukaaa ya cintakuu <3</h1>
+      <button class="btn btn-primary" onclick="showPage('page13')">lanjut ➜</button>
+    </section>
+    <section class="page" id="page13">
+      <h1 class="page-title">be healthy, be happy bocilku!</h1>
+      <button class="btn btn-primary" onclick="showPage('page14')">lanjut ➜</button>
+    </section>
+    <section class="page" id="page14">
+      <h1 class="page-title">yah udah selesai bocil, no no sedih ya..</h1>
+      <p class="page-subtitle">nanti request aja klo sedih</p>
+      <button class="btn btn-primary" onclick="showPage('page15')">lanjut ➜</button>
+    </section>
+    <section class="page" id="page15">
+      <div class="hearts-final" id="finalHearts"></div>
+      <h1 class="page-title">once again, happiest birthday sayang!</h1>
+      <button class="btn btn-primary btn-lg" onclick="restart()">balik</button>
+    </section>
+
+    <div class="confetti" id="confetti"></div>
+    <div class="footer">made by your gf ♡</div>
+  </div>
+
+  <audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
+
+  <script>
+    const pages = document.querySelectorAll('.page');
+    
+    function showPage(id) {
+      pages.forEach(p => p.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+    
+    // Runaway button (sama)
+    const runawayBtn = document.getElementById('runawayBtn');
+    let runawayTimeout;
+    runawayBtn.addEventListener('mousemove', (e) => {
+      clearTimeout(runawayTimeout);
+      const rect = runawayBtn.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const mouseX = e.clientX;
+      const mouseY = e.clientY;
+      const distX = Math.abs(mouseX - centerX);
+      const distY = Math.abs(mouseY - centerY);
+      
+      if (distX < 60 && distY < 40) {
+        const angle = Math.atan2(mouseY - centerY, mouseX - centerX);
+        const distance = 80 + Math.random() * 40;
+        runawayBtn.style.transform = `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px) rotate(${Math.random()*20-10}deg)`;
+      }
+      runawayTimeout = setTimeout(() => {
+        runawayBtn.style.transform = 'rotate(0deg)';
+      }, 100);
+    });
+    
+    // Loading (sama)
+    setTimeout(() => {
+      document.getElementById('loadingText').textContent = 'sabar yaaaw';
+      document.getElementById('loadingProgress').style.width = '99%';
+      setTimeout(() => {
+        document.getElementById('loadingText').textContent = 'nah gitu pinter, lanjut yuk…';
+        document.getElementById('loadingBtn').style.opacity = '1';
+      }, 1000);
+    }, 500);
+    
+    // TRUTH/DARE - SATU PILIHAN SAJA
+    let truthSelected = false, dareSelected = false;
+    function selectTruth() {
+      truthSelected = true;
+      document.getElementById('choiceButtons').classList.add('hidden');
+      document.getElementById('truthContent').style.display = 'flex';
+    }
+    function selectDare() {
+      dareSelected = true;
+      document.getElementById('choiceButtons').classList.add('hidden');
+      document.getElementById('dareContent').style.display = 'block';
+    }
+    function checkTruth() {
+      const score = parseInt(document.getElementById('loveScore').value);
+      if (score >= 90) showPage('page4');
+      else document.getElementById('truthError').textContent = 'remed dek!! ga sayang aku ya!😒';
+    }
+    
+    // Compliment, Mood, Reveal (sama, semua button warna sama)
+    function checkCompliment(result) {
+      if (result === 'correct') showPage('page5');
+      else document.getElementById('complimentError').textContent = 'dahlah, g mood 😒';
+    }
+    function checkMood(result) {
+      if (result === 'correct') showPage('page6');
+      else document.getElementById('moodError').textContent = 'ngaco nih, ulang!';
+    }
+    function revealContent() {
+      event.target.closest('.reveal-box').classList.add('revealed');
+      document.getElementById('revealBtn').style.opacity = '1';
+    }
+    
+    // KAPAN ULANG TAHUN
+    function checkBirthday() {
+      const dd = document.getElementById('dob-dd').value, mm = document.getElementById('dob-mm').value, yy = document.getElementById('dob-yy').value;
+      if (dd === '7' && mm === '12' && yy === '2005') {
+        startCakeSequence();
+      } else document.getElementById('dobError').textContent = 'nah kan salah, yang bener!';
+    }
+    
+    // CAKE -> CONFETTI -> HAPPY BIRTHDAY
+    function startCakeSequence() {
+      showPage('page8'); // Cake dulu
+      
+      setTimeout(() => {
+        // Tiup lilin
+        const flames = document.querySelectorAll('#cakeContainer .flame');
+        flames.forEach((flame, i) => {
+          setTimeout(() => flame.classList.add('blow-out'), i * 300);
+        });
+        
+        setTimeout(() => {
+          // Kue hilang
+          document.getElementById('cakeContainer').style.opacity = '0';
+          document.getElementById('cakeContainer').style.transform = 'scale(0.8)';
+          
+          // Confetti + Happy Birthday
+          setTimeout(() => {
+            triggerConfetti();
+            showPage('page9');
+          }, 800);
+        }, 2500);
+      }, 1000);
+    }
+    
+    // KASIH TAU DONG KAK - OTOMATIS MUSIK
+    function autoPlayMusic() {
+      document.getElementById('bgMusic').play();
+      showPage('page11');
+    }
+    
+    function restart() { location.reload(); }
+    
+    function triggerConfetti() {
+      const confetti = document.getElementById('confetti');
+      confetti.innerHTML = '';
+      for (let i = 0; i < 120; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.background = `hsl(${Math.random()*60 + 0}, 70%, 60%)`;
+        piece.style.animationDelay = Math.random() * 2 + 's';
+        piece.style.animationDuration = (4 + Math.random() * 2) + 's';
+        confetti.appendChild(piece);
+      }
+      confetti.classList.add('show');
+      setTimeout(() => confetti.classList.remove('show'), 5000);
+    }
+    
+    // Final hearts
+    setTimeout(() => {
+      const hearts = document.getElementById('finalHearts');
+      for (let i = 0; i < 20; i++) {
+        const heart = document.createElement('div');
+        heart.className = 'heart-final';
+        heart.style.left = Math.random() * 100 + '%';
+        heart.style.animationDelay = Math.random() * 6 + 's';
+        hearts.appendChild(heart);
+      }
+    }, 500);
+  </script>
+</body>
+</html>
